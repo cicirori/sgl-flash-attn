@@ -2,8 +2,9 @@
  * Copyright (c) 2024, Jay Shah, Ganesh Bikshandi, Ying Zhang, Vijay Thakkar, Pradeep Ramani, Tri Dao.
  ******************************************************************************/
 
-#include <Python.h>
-#include <torch/nn/functional/padding.h>
+// Include these 2 headers instead of torch/extension.h since we don't need all of the torch headers.
+#include <torch/nn/functional.h>
+#include <torch/version.h>  // For TORCH_VERSION* macros
 #include <ATen/cuda/CUDAContextLight.h>
 #include <c10/cuda/CUDAGuard.h>
 
@@ -1661,6 +1662,7 @@ mha_combine(at::Tensor out_partial,         // num_splits x batch_size x seqlen 
 
     return {out, softmax_lse};
 }
+<<<<<<< HEAD
 
 TORCH_LIBRARY(flash_attn_3, m) {
     m.def("fwd("
@@ -1759,3 +1761,5 @@ TORCH_LIBRARY_IMPL(flash_attn_3, CUDA, m) {
     m.impl("fwd_combine", &mha_combine);
     m.impl("get_scheduler_metadata", &mha_fwd_get_scheduler_metadata);
 }
+=======
+>>>>>>> dd465c4 (clean pybiind11 for sgl-kernel build)
