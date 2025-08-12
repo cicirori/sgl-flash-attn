@@ -698,7 +698,8 @@ mha_fwd(at::Tensor q,   // (b, s_q, h, d) or (total_q, h, d) if there is cu_seql
         std::optional<at::Tensor> scheduler_metadata_,  // (b + 1)
         int64_t num_splits,
         std::optional<bool> pack_gqa_,
-        int64_t sm_margin
+        int64_t sm_margin,
+        std::optional<const at::Tensor> &sinks_ // (h)
         ) {
 
     auto dprops = at::cuda::getCurrentDeviceProperties();
@@ -1137,6 +1138,18 @@ mha_fwd(at::Tensor q,   // (b, s_q, h, d) or (total_q, h, d) if there is cu_seql
         } else {
             params.v_descale_ptr = nullptr;
         }
+    }
+
+    if(sinks_.has_value()) {
+        auto sinks = sinks_.value();
+        TORCH_CHECK(sinks.scalar_type() == at::ScalarType::BFloat16,
+            "sinks must have dtype bfloat16");
+        CHECK_DEVICE(sinks);
+        CHECK_SHAPE(sinks, num_heads);
+        CHECK_CONTIGUOUS(sinks);
+        params.sink_ptr = sinks.data_ptr();
+    } else {
+        params.sink_ptr = nullptr;
     }
 
     #ifdef FLASHATTENTION_DISABLE_LOCAL
@@ -1661,7 +1674,6 @@ mha_combine(at::Tensor out_partial,         // num_splits x batch_size x seqlen 
 
     return {out, softmax_lse};
 }
-<<<<<<< HEAD
 
 TORCH_LIBRARY(flash_attn_3, m) {
     m.def("fwd("
@@ -1698,7 +1710,8 @@ TORCH_LIBRARY(flash_attn_3, m) {
         "Tensor? scheduler_metadata = None,"
         "int num_splits = 0,"
         "bool? pack_gqa = None,"
-        "int sm_margin = 0) -> (Tensor(out!), Tensor, Tensor, Tensor)");
+        "int sm_margin = 0,"
+        "Tensor? sinks = None) -> (Tensor(out!), Tensor, Tensor, Tensor)");
     m.def("bwd("
         "Tensor dout,"
         "Tensor q,"
@@ -1760,5 +1773,3 @@ TORCH_LIBRARY_IMPL(flash_attn_3, CUDA, m) {
     m.impl("fwd_combine", &mha_combine);
     m.impl("get_scheduler_metadata", &mha_fwd_get_scheduler_metadata);
 }
-=======
->>>>>>> dd465c4 (clean pybiind11 for sgl-kernel build)
