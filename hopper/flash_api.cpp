@@ -1673,6 +1673,7 @@ mha_combine(at::Tensor out_partial,         // num_splits x batch_size x seqlen 
     }
 
     return {out, softmax_lse};
+<<<<<<< HEAD
 }
 
 TORCH_LIBRARY(flash_attn_3, m) {
